@@ -173,17 +173,32 @@ export const Sidebar = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
-  // Prevent body scroll when mobile sidebar is open
+  // Prevent body scroll when mobile sidebar is open and close on scroll
   useEffect(() => {
     if (isMobile && isMobileMenuOpen) {
       document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+
+      // Close sidebar on scroll attempt to prevent blocking
+      const handleScroll = () => {
+        closeMobileMenu();
+      };
+
+      // Use capture phase to catch events early
+      document.addEventListener('wheel', handleScroll, { passive: true, capture: true });
+      document.addEventListener('touchmove', handleScroll, { passive: true, capture: true });
+
+      return () => {
+        document.removeEventListener('wheel', handleScroll, true);
+        document.removeEventListener('touchmove', handleScroll, true);
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
+      };
     } else {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isMobile, isMobileMenuOpen]);
+  }, [isMobile, isMobileMenuOpen, closeMobileMenu]);
 
   // In mobile mode, only show when isMobileMenuOpen is true
   if (isMobile && !isMobileMenuOpen) {
@@ -194,23 +209,23 @@ export const Sidebar = () => {
     <>
       {/* Mobile backdrop */}
       {isMobile && isMobileMenuOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
           onClick={handleBackdropClick}
-          style={{ touchAction: 'none' }}
+          style={{ touchAction: 'none', pointerEvents: 'auto' }}
         />
       )}
       
       <aside
         className={cn(
           'fixed top-0 h-screen bg-sidebar transition-transform duration-300 ease-in-out z-50 flex flex-col border-r border-sidebar-border',
-          isMobile 
-            ? 'left-0 w-[280px]' 
-            : isCollapsed 
-              ? 'w-sidebar-collapsed' 
+          isMobile
+            ? 'left-0 w-[280px]'
+            : isCollapsed
+              ? 'w-sidebar-collapsed'
               : 'w-sidebar',
-          isMobile && 'transform -translate-x-full',
-          isMobile && isMobileMenuOpen && 'transform translate-x-0'
+          isMobile && 'transform -translate-x-full pointer-events-none',
+          isMobile && isMobileMenuOpen && 'transform translate-x-0 pointer-events-auto'
         )}
       >
         {/* Mobile close button */}

@@ -68,6 +68,7 @@ export const Header = ({ title = 'Dashboard' }: HeaderProps) => {
 
       {/* Right side */}
       <div className="flex items-center gap-2">
+
         {/* Notifications */}
         <button className="header-icon-button relative">
           <Bell className="h-5 w-5" />
