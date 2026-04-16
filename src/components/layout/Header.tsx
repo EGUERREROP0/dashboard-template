@@ -25,7 +25,7 @@ interface HeaderProps {
 }
 
 export const Header = ({ title = 'Dashboard' }: HeaderProps) => {
-  const { isCollapsed, toggleSidebar } = useSidebarContext();
+  const { isCollapsed, toggleSidebar, isMobile } = useSidebarContext();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -46,8 +46,12 @@ export const Header = ({ title = 'Dashboard' }: HeaderProps) => {
   return (
     <header
       className={cn(
-        'fixed top-0 right-0 h-header bg-card border-b border-border z-30 transition-sidebar flex items-center justify-between px-6',
-        isCollapsed ? 'left-sidebar-collapsed' : 'left-sidebar'
+        'fixed top-0 right-0 h-header bg-card border-b border-border z-30 transition-all duration-300 flex items-center justify-between px-6',
+        isMobile 
+          ? 'left-0'
+          : isCollapsed 
+            ? 'left-sidebar-collapsed' 
+            : 'left-sidebar'
       )}
     >
       {/* Left side */}

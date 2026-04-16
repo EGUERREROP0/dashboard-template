@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { useSidebarContext } from '@/contexts/SidebarContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
@@ -142,13 +142,13 @@ const SidebarItem = ({
 };
 
 export const Sidebar = () => {
-  const { isCollapsed } = useSidebarContext();
+  const { isCollapsed, isMobile, isMobileMenuOpen, closeMobileMenu } = useSidebarContext();
   const { hasPermission } = useAuth();
   const location = useLocation();
-  
+
   // Filter menu items based on permissions
   const filteredMenuItems = filterMenuByPermissions(menuItems, hasPermission);
-  
+
   // Initialize expanded items based on current route
   const [expandedItems, setExpandedItems] = useState<string[]>(() => {
     return findExpandedItemsForPath(filteredMenuItems, location.pathname);
@@ -160,50 +160,107 @@ export const Sidebar = () => {
     );
   };
 
+  // Mobile backdrop
+  const handleBackdropClick = () => {
+    closeMobileMenu();
+  };
+
+  // Close sidebar when navigating on mobile
+  useEffect(() => {
+    if (isMobile) {
+      closeMobileMenu();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  // Prevent body scroll when mobile sidebar is open
+  useEffect(() => {
+    if (isMobile && isMobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobile, isMobileMenuOpen]);
+
+  // In mobile mode, only show when isMobileMenuOpen is true
+  if (isMobile && !isMobileMenuOpen) {
+    return null;
+  }
+
   return (
-    <aside
-      className={cn(
-        'fixed left-0 top-0 h-screen bg-sidebar transition-sidebar z-40 flex flex-col border-r border-sidebar-border',
-        isCollapsed ? 'w-sidebar-collapsed' : 'w-sidebar'
+    <>
+      {/* Mobile backdrop */}
+      {isMobile && isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+          onClick={handleBackdropClick}
+          style={{ touchAction: 'none' }}
+        />
       )}
-    >
-      {/* Logo */}
-      <div className={cn(
-        'h-header flex items-center border-b border-sidebar-border px-4',
-        isCollapsed ? 'justify-center' : 'gap-3'
-      )}>
-        <div className="h-8 w-8 rounded-lg bg-sidebar-primary flex items-center justify-center flex-shrink-0">
-          <span className="text-sidebar-primary-foreground font-bold text-sm">E</span>
-        </div>
-        {!isCollapsed && (
-          <span className="text-lg font-semibold text-sidebar-accent-foreground">
-            ERP System
-          </span>
+      
+      <aside
+        className={cn(
+          'fixed top-0 h-screen bg-sidebar transition-transform duration-300 ease-in-out z-50 flex flex-col border-r border-sidebar-border',
+          isMobile 
+            ? 'left-0 w-[280px]' 
+            : isCollapsed 
+              ? 'w-sidebar-collapsed' 
+              : 'w-sidebar',
+          isMobile && 'transform -translate-x-full',
+          isMobile && isMobileMenuOpen && 'transform translate-x-0'
         )}
-      </div>
+      >
+        {/* Mobile close button */}
+        {isMobile && (
+          <button
+            onClick={closeMobileMenu}
+            className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors z-10"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
-        {filteredMenuItems.map(item => (
-          <SidebarItem
-            key={item.id}
-            item={item}
-            isCollapsed={isCollapsed}
-            expandedItems={expandedItems}
-            toggleExpanded={toggleExpanded}
-            currentPath={location.pathname}
-          />
-        ))}
-      </nav>
-
-      {/* Footer */}
-      {!isCollapsed && (
-        <div className="p-4 border-t border-sidebar-border">
-          <p className="text-xs text-sidebar-muted text-center">
-            © 2024 ERP System
-          </p>
+        {/* Logo */}
+        <div className={cn(
+          'h-header flex items-center border-b border-sidebar-border px-4',
+          isMobileMenuOpen || !isCollapsed ? 'gap-3' : 'justify-center'
+        )}>
+          <div className="h-8 w-8 rounded-lg bg-sidebar-primary flex items-center justify-center flex-shrink-0">
+            <span className="text-sidebar-primary-foreground font-bold text-sm">E</span>
+          </div>
+          {(!isCollapsed || isMobileMenuOpen) && (
+            <span className="text-lg font-semibold text-sidebar-accent-foreground">
+              ERP System
+            </span>
+          )}
         </div>
-      )}
-    </aside>
+
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
+          {filteredMenuItems.map(item => (
+            <SidebarItem
+              key={item.id}
+              item={item}
+              isCollapsed={isMobileMenuOpen ? false : isCollapsed}
+              expandedItems={expandedItems}
+              toggleExpanded={toggleExpanded}
+              currentPath={location.pathname}
+            />
+          ))}
+        </nav>
+
+        {/* Footer */}
+        {(!isCollapsed || isMobileMenuOpen) && (
+          <div className="p-4 border-t border-sidebar-border">
+            <p className="text-xs text-sidebar-muted text-center">
+              © 2024 ERP System
+            </p>
+          </div>
+        )}
+      </aside>
+    </>
   );
 };

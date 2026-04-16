@@ -10,7 +10,7 @@ interface DashboardLayoutProps {
 }
 
 export const DashboardLayout = ({ children, title }: DashboardLayoutProps) => {
-  const { isCollapsed } = useSidebarContext();
+  const { isCollapsed, isMobile } = useSidebarContext();
 
   return (
     <div className="min-h-screen bg-background">
@@ -18,8 +18,12 @@ export const DashboardLayout = ({ children, title }: DashboardLayoutProps) => {
       <Header title={title} />
       <main
         className={cn(
-          'pt-header min-h-screen transition-sidebar',
-          isCollapsed ? 'pl-sidebar-collapsed' : 'pl-sidebar'
+          'pt-header min-h-screen transition-all duration-300',
+          isMobile 
+            ? 'pl-0' 
+            : isCollapsed 
+              ? 'pl-sidebar-collapsed' 
+              : 'pl-sidebar'
         )}
       >
         <div className="p-6">
